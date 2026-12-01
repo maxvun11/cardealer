@@ -1,29 +1,28 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\Appointment;
-use App\Models\CarView;
+
+use App\Models\CarModel;
 use Illuminate\Http\Request;
 
 class CarViewController extends Controller
 {
-    public function store(Request $request)
+    public function create(CarModel $carModel)
     {
-        $validated = $request->validate([
-            'car_model_id' => 'required|exists:car_models,id',
-            'name' => 'required|max:255',
-            'email' => 'required|email',
-            'date' => 'required|date|after:today',
-            'time' => 'required|date_format:H:i'
-        ]);
-
-        $car_view = CarView::create($validated);
-
-        return redirect()->route('carDetailPage', ['id' => $validated['car_model_id']])->with('success', 'Car view booking created successfully!');
+        return view('bookCarPage', compact('carModel'));
     }
 
-    public function create($id)
+    public function store(Request $request, CarModel $carModel)
     {
-        return view('bookCarPage', ['car_model_id' => $id]);
+        $validated = $request->validate([
+            'name' => 'required|string|max:191',
+            'email' => 'required|email|max:191',
+            'date' => 'required|date|after:today',
+            'time' => 'required|date_format:H:i',
+        ]);
+
+        $carModel->carViews()->create($validated);
+
+        return redirect()->route('carDetailPage', $carModel->car_categories_id)->with('success', 'Car view booking created successfully!');
     }
 }

@@ -1,221 +1,176 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Models\Brand;
 use App\Models\CarCategory;
 use App\Models\CarModel;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CarController extends Controller
 {
+    private const MODEL_RULES = [
+        'modelDesc' => 'required|string|max:191',
+        'modelDesc2' => 'nullable|string|max:191',
+        'modelDesc3' => 'nullable|string|max:191',
+    ];
 
+    public function showHome()
+    {
+        $featured = Brand::has('categories')->with('categories')->take(4)->get();
+
+        return view('homePage', compact('featured'));
+    }
 
     public function showAllCar()
     {
-        $brand = Brand::all();
-        $car_categories = CarCategory::all();
-        return view('viewCarPage',['brands'=>$brand, 'car_categories'=> $car_categories]);
+        $brands = Brand::with('categories')->get();
+
+        return view('viewCarPage', compact('brands'));
     }
-    
-  
-    public function showCarDetail($id)
+
+    public function showCarDetail(CarCategory $category)
     {
-        $categories = CarCategory::with('carModels')->find($id);
-        
-        if (!$categories) {
-            return redirect()->back()->with('error', 'Category not found!');
-        }
-    
-        return view('carDetailPage', ['categories' => $categories]);
+        return view('carDetailPage', compact('category'));
     }
 
-    public function showCategoryUpdatePage($id) {
-        $brand_id = $id;
-    
-        $brand = Brand::findOrFail($id);
-    
-        $categories = CarCategory::with('carModels')
-                        ->where('brand_id', $brand_id)
-                        ->paginate(4);
-    
-        return view('updateModelPage', compact('brand_id', 'brand', 'categories'));
-    }
-    
-    
-    
-
-    public function showUpdatePage() {
+    public function showUpdatePage()
+    {
         $brands = Brand::paginate(4);
-        return view('updateCarPage', ['brands' => $brands]);
+
+        return view('updateCarPage', compact('brands'));
     }
-    
-    public function updateCar(Request $request)
+
+    public function showCategoryUpdatePage(Brand $brand)
     {
-        $validated = $request->validate([
-            'category_id' => 'required|integer',
-            'category'=> 'required_if:category_id,new|string|max:255',
-            'model' => 'required|string',
-            'brochureLink' => 'required|url',
-            'imageURL' => 'required|url',
-            'modelDesc' => 'required|string',
-            'modelDesc2' => 'nullable|string',
-            'modelDesc3' => 'nullable|string',
-        ]);
-    
-        $category = CarCategory::findOrFail($request->category_id);
-        $model = CarModel::findOrFail($request->model_id);
-        $modelCount = CarModel::where('modelName', $request->model)
-        ->where('car_categories_id', $category->id)
-        ->count();
+        $categories = $brand->categories()->with('carModels')->paginate(4);
 
-        if ($modelCount > 0) {
-        return redirect()->back()
-        ->withErrors(['model' => 'This car model already exists in the selected category.'])
-        ->withInput();
-        }
-        
-        $category->update([
-            'brochureLink' => $validated['brochureLink'],
-            'imageURL' => $validated['imageURL'],
-        ]);
-    
-        $model->update([
-            'modelName' => $validated['model'],
-            'description' => $validated['modelDesc'],
-            'description2' => $validated['modelDesc2'],
-            'description3' => $validated['modelDesc3'],
-            'car_categories_id' => $validated['category_id'],
-        ]);
-        return redirect()->route('updateCategory', ['id' => $request->brand_id])
-                 ->with('success', 'Car inventory updated successfully.');
+        return view('updateModelPage', compact('brand', 'categories'));
+    }
 
+    public function showCreateModelPage(Brand $brand)
+    {
+        return view('createCarFormPage', compact('brand'));
+    }
+
+    public function showUpdateModelPage(CarModel $carModel)
+    {
+        $category = $carModel->category;
+        $categories = $category->brand->categories;
+
+        return view('updateCarFormPage', compact('carModel', 'category', 'categories'));
     }
 
     public function createBrand(Request $request)
     {
-        $request->merge([
-            'brand' => strtoupper($request->input('brand')),
-        ]);
-        
-        $validated = $request->validate([
-            'brand' => 'required|string|max:255',
-            'brand_desc' => 'required|string|max:255',
-            'brandImageURL' => 'required|url',
-        ]);
-    
-        if (Brand::where('brandName', $request->input('brand'))->exists()) {
-            return redirect()->back()
-                ->withErrors(['brand' => 'This brand has already existed.'])
-                ->withInput();
-        }
-        
-        else
-        {
-            $brand = Brand::create([
-                'brandName' => $validated['brand'],
-                'description' => $validated['brand_desc'],
-                'brandImageURL' => $validated['brandImageURL'],
-            ]);
-        }
-        return redirect()->route('updateCar')->with('success', 'Car Inventory Created Successfully.');
-    }
-    
-    public function createCar(Request $request, $id)
-    {
-        $validated = $request->validate([
-          
-            'category_id' => 'required',
-            'category' => 'required_if:category_id,new|nullable|string|max:255',
-            'model' => 'required|string|max:255',
-            'brochureLink' => 'required|url',
-            'imageURL' => 'required|url',
-            'modelDesc' => 'required|string',
-            'modelDesc2' => 'nullable|string',
-            'modelDesc3' => 'nullable|string',
+        $request->merge(['brand' => $request->str('brand')->upper()->value()]);
 
+        $validated = $request->validate([
+            'brand' => 'required|string|max:191|unique:brands,brandName',
+            'brand_desc' => 'required|string|max:191',
+            'brandImageURL' => 'required|url:http,https|max:191',
         ]);
-    
-        if ($request->category_id === 'new') {
-            
-            if (CarCategory::where('categoryName', $request->input('category'))->exists()) {
-                return redirect()->back()
-                    ->withErrors(['category' => 'This category has already existed.'])
-                    ->withInput();
-            }
-            else
-            {
-            $category = CarCategory::create([
+
+        Brand::create([
+            'brandName' => $validated['brand'],
+            'description' => $validated['brand_desc'],
+            'brandImageURL' => $validated['brandImageURL'],
+        ]);
+
+        return redirect()->route('updateCar')->with('success', 'Brand created successfully.');
+    }
+
+    public function createCar(Request $request, Brand $brand)
+    {
+        $isNewCategory = $request->input('category_id') === 'new';
+
+        $validated = $request->validate([
+            'category_id' => ['required', Rule::when(! $isNewCategory, ['integer', $this->categoryOf($brand->id)])],
+            'category' => ['exclude_unless:category_id,new', 'required', 'string', 'max:191', Rule::unique('car_categories', 'categoryName')->where('brand_id', $brand->id)],
+            'brochureLink' => 'exclude_unless:category_id,new|required|url:http,https|max:191',
+            'imageURL' => 'exclude_unless:category_id,new|required|url:http,https|max:191',
+            'model' => ['required', 'string', 'max:191', $this->uniqueModelName($request)],
+            ...self::MODEL_RULES,
+        ]);
+
+        $category = $isNewCategory
+            ? $brand->categories()->create([
                 'categoryName' => $validated['category'],
-                'brand_id' => $id,
                 'brochureLink' => $validated['brochureLink'],
                 'imageURL' => $validated['imageURL'],
-            ]);
-            }
-        } 
+            ])
+            : CarCategory::findOrFail($validated['category_id']);
 
-        else {
-            $category = CarCategory::find( $validated['category_id']);
-        }
+        $category->carModels()->create($this->modelAttributes($validated));
 
-        if (CarModel::where('modelName', $validated['model'])
-        ->where('car_categories_id', $category->id)
-        ->exists()) {
-            return redirect()->back()
-                ->withErrors(['model' => 'This car model already exists in the selected category.'])
-                ->withInput();
-            }
-        
-        CarModel::create([
-            'modelName' => $validated['model'],
-            'description' => $validated['modelDesc'],
-            'description2' => $validated['modelDesc2'],
-            'description3' => $validated['modelDesc3'],
-            'car_categories_id' => $category->id,
+        return redirect()->route('updateCategory', $brand)->with('success', 'Car created successfully.');
+    }
+
+    public function updateCar(Request $request, CarModel $carModel)
+    {
+        $category = $carModel->category;
+
+        $validated = $request->validate([
+            'category_id' => ['required', 'integer', $this->categoryOf($category->brand_id)],
+            'brochureLink' => 'required|url:http,https|max:191',
+            'imageURL' => 'required|url:http,https|max:191',
+            'model' => ['required', 'string', 'max:191', $this->uniqueModelName($request)->ignore($carModel)],
+            ...self::MODEL_RULES,
         ]);
-    
-        return redirect()->route('updateCategory', $id)->with('success', 'Car Inventory Created Successfully.');
-    }
-    
-    
-    public function showUpdateModelPage(Request $request)
-    {
-        $id = $request->id;
-        $brandID = $request->brandID;
-        $model = CarModel::findOrFail($id);
-        $category_id = $model->car_categories_id;
-        $category = CarCategory::findOrFail($category_id);
-        $categories = CarCategory::where('brand_id', $brandID)->get();
-        return view('updateCarFormPage', compact('model', 'category', 'categories'));
+
+        // The form shows the current category's media, so a move must not write it to the target category.
+        $category->update([
+            'brochureLink' => $validated['brochureLink'],
+            'imageURL' => $validated['imageURL'],
+        ]);
+
+        $carModel->update([
+            ...$this->modelAttributes($validated),
+            'car_categories_id' => $validated['category_id'],
+        ]);
+
+        return redirect()->route('updateCategory', $category->brand_id)->with('success', 'Car updated successfully.');
     }
 
-    public function showCreateModelPage(Request $request, $id)
+    public function deleteBrand(Brand $brand)
     {
-        $brand_id = $id;
-        $categories = CarCategory::where('brand_id', $id)->get();
-    
-        return view('createCarFormPage', compact('brand_id', 'categories'));
-    }
-
-    public function deleteBrand($id)
-    {
-        $brand = Brand::findOrFail($id); 
         $brand->delete();
 
         return redirect()->back()->with('success', 'Brand deleted successfully.');
     }
-    public function deleteCar($id)
+
+    public function deleteCategory(CarCategory $category)
     {
-        $car = CarModel::findOrFail($id); 
-        $car->delete();
-    
+        $category->delete();
+
+        return redirect()->back()->with('success', 'Category deleted successfully.');
+    }
+
+    public function deleteCar(CarModel $carModel)
+    {
+        $carModel->delete();
+
         return redirect()->back()->with('success', 'Car deleted successfully.');
     }
-    
-    
 
+    private function categoryOf(int $brandId)
+    {
+        return Rule::exists('car_categories', 'id')->where('brand_id', $brandId);
+    }
 
+    private function uniqueModelName(Request $request)
+    {
+        return Rule::unique('car_models', 'modelName')->where('car_categories_id', $request->integer('category_id'));
+    }
 
-
-
-
+    private function modelAttributes(array $validated): array
+    {
+        return [
+            'modelName' => $validated['model'],
+            'description' => $validated['modelDesc'],
+            'description2' => $validated['modelDesc2'] ?? null,
+            'description3' => $validated['modelDesc3'] ?? null,
+        ];
+    }
 }

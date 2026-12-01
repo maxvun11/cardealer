@@ -2,26 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Contact;
+use Illuminate\Http\Request;
 
 class ContactController extends Controller
-{public function submit(Request $request)
+{
+    public function submit(Request $request)
     {
-        $request->validate([
-            'full_name' => 'required|string|max:255',
-            'email' => 'required|email',
+        $validated = $request->validate([
+            'full_name' => 'required|string|max:191',
+            'email' => 'required|email|max:191',
             'phone_number' => 'required|string|max:20',
-            'message' => 'required|string',
+            'message' => 'required|string|max:2000',
         ]);
-    
-        Contact::create($request->only('full_name', 'email', 'phone_number', 'message'));
-    
-        if ($request->ajax()) {
-            return response()->json(['success_contact' => true]);
-        }
-    
+
+        Contact::create($validated);
+
         return back()->with('success', 'Message sent successfully!');
     }
-    
 }

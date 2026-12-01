@@ -2,37 +2,19 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Models\User;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
-use App\Models\User;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
+    public function boot(): void
     {
-        //
+        Schema::defaultStringLength(191);
+        Paginator::useBootstrapFour();
+
+        Gate::define('update-car', fn (User $user) => $user->role === 'admin');
     }
-
-    /**
-     * Bootstrap any application services.
-     */
-    public function boot()
-    {
-        Gate::define('isAdmin', function ($user) {
-            return $user->role === 'admin';
-        });
-
-        {
-            Schema::defaultStringLength(191);
-        }
-
-        Gate::define('update-car', function (User $user) {
-            return $user->role === 'admin'; // Only admins can update cars
-        });
-    }
-
 }

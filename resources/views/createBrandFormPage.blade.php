@@ -1,51 +1,25 @@
-
 @extends('layouts.app')
 
-@section('title', 'Create Car Inventory Form')
+@section('title', 'Create Brand')
 
 @section('content')
-
-@if ($errors->any())
-<br>
-    <div class="alert alert-danger" style="padding-top:20px;">
-        <ul>
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
-
     <div class="container" id="booking-container">
-       
-        <h1>Create Car Inventory Form - Create New Brand</h1>
-       
+        <h1>Create New Brand</h1>
         <form action="{{ route('createBrand') }}" method="POST">
-
-        @csrf
-    <div class="form-group">
-                <label for="brand">New Brand:</label>
-                <input type="text" id="brand" name="brand" required>
-            </div>
-
+            @csrf
             <div class="form-group">
-                <label for="brand_desc">New Brand Description:</label>
-                <input type="text" id="brand_desc" name="brand_desc" required>
+                <label for="brand">Brand:</label>
+                <input type="text" id="brand" name="brand" value="{{ old('brand') }}" maxlength="191" required>
             </div>
             <div class="form-group">
-                <label for="brandImageURL">New Brand Image URL:</label>
-                <input type="url" id="brandImageURL" name="brandImageURL" required>
+                <label for="brand_desc">Description:</label>
+                <input type="text" id="brand_desc" name="brand_desc" value="{{ old('brand_desc') }}" maxlength="191" required>
             </div>
-
-            <button class="btn-danger" type="submit">Create Car Inventory</button>
-</div>
-         
+            <div class="form-group">
+                <label for="brandImageURL">Image URL:</label>
+                <input type="url" id="brandImageURL" name="brandImageURL" value="{{ old('brandImageURL') }}" maxlength="191" required>
+            </div>
+            <button type="submit">Create Brand</button>
         </form>
-      
-        
     </div>
-
 @endsection
-
-

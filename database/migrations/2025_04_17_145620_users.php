@@ -29,5 +29,4 @@ return new class extends Migration
     {
         Schema::dropIfExists('users'); // Drops the users table if rolled back
     }
-
 };

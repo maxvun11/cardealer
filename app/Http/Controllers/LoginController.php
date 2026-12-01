@@ -4,52 +4,47 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
     public function login(Request $request)
     {
-        
         $credentials = $request->validate([
             'email' => 'required|email',
-            'password' => 'required',
+            'password' => 'required|string',
         ]);
 
-        $key = 'login-attempts:' . $request->ip();
+        $key = 'login:'.Str::lower($credentials['email']).'|'.$request->ip();
 
-        if (RateLimiter::tooManyAttempts($key, 2)) {
-            $secondsRemaining = RateLimiter::availableIn($key); 
-            return back()->withErrors([
-                'email' => "Too many login attempts. Please wait $secondsRemaining seconds.",
-                'lockout_time' => $secondsRemaining 
-            ]);
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $seconds = RateLimiter::availableIn($key);
+
+            return back()
+                ->withErrors(['email' => "Too many login attempts. Please wait $seconds seconds."])
+                ->withInput($request->only('email'))
+                ->with('lockout', $seconds);
         }
 
-        $remember = $request->has('remember');
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::hit($key, 60);
 
-        
-        if (Auth::attempt($credentials, $remember)) {
-            $request->session()->regenerate();
-            session(['user_role' => Auth::user()->role]);
-            
-            if ($remember) 
-            {
-                Cookie::queue('user_role', Auth::user()->role, 4320); 
-            } else {
-                Cookie::queue(Cookie::forget('user_role')); 
-            }
-
-            return redirect()->intended('/');
+            return back()->withErrors(['email' => 'Invalid credentials.'])->withInput($request->only('email'));
         }
-        RateLimiter::hit($key, 60);
 
-       
-        return back()->withErrors([
-            'email' => 'Invalid credentials.',
-        ]);
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
+
+        return redirect()->intended('/');
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home');
     }
 }
-

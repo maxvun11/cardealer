@@ -1,99 +1,64 @@
 @extends('layouts.app')
 
+@section('title', 'Update Car Inventory')
+
 @section('content')
+    <div class="container py-5">
+        <h1 class="text-center">Update Car Inventory - {{ $brand->brandName }}</h1>
+        <div class="table-responsive">
+            <table class="table table-bordered text-center">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Model</th>
+                        <th colspan="3">Description</th>
+                        <th colspan="2">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($categories as $category)
+                        @php($rows = max(1, $category->carModels->count()))
+                        @for ($i = 0; $i < $rows; $i++)
+                            <tr>
+                                @if ($i === 0)
+                                    <td rowspan="{{ $rows }}" class="align-middle">
+                                        <p><b>{{ $category->categoryName }}</b></p>
+                                        <a href="{{ $category->brochureLink }}" target="_blank" rel="noopener">Brochure</a> |
+                                        <a href="{{ $category->imageURL }}" target="_blank" rel="noopener">Image</a>
+                                        <form class="mt-2" action="{{ route('deleteCategory', $category) }}" method="POST" onsubmit="return confirm('Delete this category and all its models?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-outline-danger btn-sm" type="submit">Delete category</button>
+                                        </form>
+                                    </td>
+                                @endif
+                                @if ($model = $category->carModels->get($i))
+                                    <td>{{ $model->modelName }}</td>
+                                    <td>{{ $model->description }}</td>
+                                    <td>{{ $model->description2 ?? '-' }}</td>
+                                    <td>{{ $model->description3 ?? '-' }}</td>
+                                    <td><a class="btn btn-dark btn-sm" href="{{ route('updateCarForm', $model) }}">Edit</a></td>
+                                    <td>
+                                        <form action="{{ route('deleteCar', $model) }}" method="POST" onsubmit="return confirm('Delete this model?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                        </form>
+                                    </td>
+                                @else
+                                    <td colspan="6" class="align-middle">No models available for this category</td>
+                                @endif
+                            </tr>
+                        @endfor
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
 
+        {{ $categories->links() }}
 
-@if (session('success'))
-<br>
-    <div class="alert alert-success " role="alert">
-        {{ session('success') }}
+        <div class="text-center">
+            <a href="{{ route('createCarForm', $brand) }}" class="btn btn-success">Create New Car</a>
+        </div>
     </div>
-@endif
-<div class="container">
-    <br>
-    <h1 style="margin-top:50px; text-align:center;">Update Car Inventory - {{$brand->brandName}}</h1>
-<div  class="row justify-content-center">
-    <table class="table table-bordered table-striped text-center" >
-        <thead>
-            <tr>
-                <th>Category</th>
-                <th>Model</th>
-                <th>Brochure Link</th>
-                <th>Image URL</th>
-                <th colspan="3">Description</th>
-                <th colspan="2">Action</th>
-            </tr>
-        </thead>
-        <tbody>
-    @foreach($categories as $category)
-        @php $modelCount = $category->carModels->count(); @endphp
-
-        @if($modelCount > 0)
-            @foreach($category->carModels as $index => $model)
-                <tr>
-                    
-                    @if($index === 0)
-                        <td rowspan="{{ $modelCount }}" style="vertical-align:middle">{{ $category->categoryName ?? '-' }}</td>
-                    @endif
-
-                    <td>{{ $model->modelName ?? '-' }}</td>
-
-                    <td>
-                        @if(!empty($category->brochureLink))
-                            <a href="{{ $category->brochureLink }}" target="_blank">{{ $category->brochureLink }}</a>
-                        @else
-                            -
-                        @endif
-                    </td>
-
-                    <td>
-                        @if(!empty($category->imageURL))
-                            <a href="{{ $category->imageURL }}" target="_blank">{{ $category->imageURL }}</a>
-                        @else
-                            -
-                        @endif
-                    </td>
-
-                    <td>{{ $model->description ?? '-' }}</td>
-                    <td>{{ $model->description2 ?? '-' }}</td>
-                    <td>{{ $model->description3 ?? '-' }}</td>
-
-                    <td>
-                    <button onclick="window.location.href='{{ route('updateCarForm', ['id' => $model->id, 'brandID' => $brand->id]) }}'">Edit</button>
-
-</td>
-<td>
-                        <form action="{{ route('deleteCar', $model->id) }}" method="POST" style="display:inline-block;">
-                            @csrf
-                            @method('DELETE')
-                            <button onclick="return confirm('Are you sure you want to delete this model?')">Delete</button>
-                        </form>
-                    </td>
-                </tr>
-            @endforeach
-        @else
-            <tr>
-                <td>{{ $category->categoryName ?? '-' }}</td>
-                <td colspan="8">No models available for this category</td>
-            </tr>
-        @endif
-    @endforeach
-</tbody>
-
-    </table>
-</div>
-    <!-- Laravel pagination links -->
-    <div class="d-flex justify-content-center">
-        {{ $categories->links('pagination::bootstrap-5') }}
-    </div>
-
-    <br>
-
-    <!-- Option to Add New Car -->
-    <div class="d-flex justify-content-center">
-    <a href="{{ route('createCarForm', ['id' => $brand_id]) }}" class="btn btn-success">Create New Car</a>
-
-    </div>
-</div>
-<br>
 @endsection

@@ -23,13 +23,12 @@ return new class extends Migration
             $table->string('categoryName');
             $table->string('imageURL');
             $table->string('brochureLink');
-            $table->unsignedBigInteger('brand_id'); 
-    
-            
+            $table->unsignedBigInteger('brand_id');
+
             $table->foreign('brand_id')
                 ->references('id')
                 ->on('brands')
-                ->onDelete('cascade'); 
+                ->onDelete('cascade');
         });
 
         Schema::create('car_models', function (Blueprint $table) {
@@ -38,13 +37,12 @@ return new class extends Migration
             $table->string('description');
             $table->string('description2')->nullable();
             $table->string('description3')->nullable();
-            $table->unsignedBigInteger('car_categories_id'); 
+            $table->unsignedBigInteger('car_categories_id');
 
-           
-             $table->foreign('car_categories_id')
+            $table->foreign('car_categories_id')
                 ->references('id')
                 ->on('car_categories')
-                ->onDelete('cascade'); 
+                ->onDelete('cascade');
         });
     }
 
@@ -53,8 +51,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('brands');
-        Schema::dropIfExists('car_categories');
         Schema::dropIfExists('car_models');
+        Schema::dropIfExists('car_categories');
+        Schema::dropIfExists('brands');
     }
 };

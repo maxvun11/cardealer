@@ -1,64 +1,38 @@
 @extends('layouts.app')
 
-@section('content')
+@section('title', 'Update Car Inventory')
 
-@if (session('success'))
-<br>
-    <div class="alert alert-success " role="alert">
-        {{ session('success') }}
-    </div>
-@endif
-    <div class="container">
-    <br>
-    <h1 style="margin-top:50px; text-align:center;">Update Car Inventory - Brand</h1>
-   
-        <table class="table table-bordered table-striped" style="margin: 0 auto;" >
-        <colgroup>
-    <col style="width: 50%;">
-    <col style="width: 25%;">
-    <col style="width: 25%;">
-</colgroup>
-        <thead>
+@section('content')
+    <div class="container py-5">
+        <h1 class="text-center">Update Car Inventory - Brand</h1>
+        <table class="table table-bordered table-striped text-center">
+            <thead>
                 <tr>
-                    <th class="text-center align-middle">Brand</th>
+                    <th>Brand</th>
                     <th colspan="2">Action</th>
                 </tr>
             </thead>
-            <tbody >
-    @foreach($brands as $brand)
-                <tr>
-                    <td class="text-center align-middle"><b>{{ $brand->brandName }}</b></td>
-                    
-                    <td class="text-center align-middle" >
-                    <button onclick ="window.location.href='{{  route('updateCategory', ['id' => $brand->id])}}'" style="width:fit-content">
-                        Update
-</button> 
-
-                    </td>
-                    <td class="text-center align-middle">
-                    <form action="{{ route('deleteBrand', $brand->id) }}" method="POST">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" onclick="return confirm('Are you sure you want to delete this brand? This deletion will remove all details of the related categories and models')" style="width:fit-content">
-                    Delete
-                    </button>
-                    </form>
-                    </td>
+            <tbody>
+                @foreach ($brands as $brand)
+                    <tr>
+                        <td class="align-middle"><b>{{ $brand->brandName }}</b></td>
+                        <td><a class="btn btn-dark btn-sm" href="{{ route('updateCategory', $brand) }}">Update</a></td>
+                        <td>
+                            <form action="{{ route('deleteBrand', $brand) }}" method="POST" onsubmit="return confirm('Delete this brand and all its categories and models?')">
+                                @csrf
+                                @method('DELETE')
+                                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                            </form>
+                        </td>
                     </tr>
-     @endforeach
+                @endforeach
             </tbody>
         </table>
 
-        {{ $brands->links('pagination::bootstrap-5') }}
+        {{ $brands->links() }}
 
-        <br>
-
-
-<div class="d-flex justify-content-center">
-    <a href="{{ route('createBrandForm') }}" class="btn btn-success">Create New Brand</a>
-</div>
-
-
-</div>
-<br>
+        <div class="text-center">
+            <a href="{{ route('createBrandForm') }}" class="btn btn-success">Create New Brand</a>
+        </div>
+    </div>
 @endsection
