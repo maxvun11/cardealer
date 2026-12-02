@@ -7,6 +7,8 @@ A car dealership website built with Laravel 12.
 
 This guide covers installing the app, logging in for the first time, and using each feature as a customer and as an admin.
 
+![Pythogorax Car Dealer home page](docs/homepage.png)
+
 ---
 
 ## Contents
